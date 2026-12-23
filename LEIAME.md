@@ -6,6 +6,8 @@
 
 O Brasil como mapa de um jogo de estratégia. A América do Sul aparece inteira, em relevo, e o Brasil ocupa 85.106 hexágonos de 100 km² cada, com seus 3.985 municípios de 6 mil habitantes ou mais. Funciona no navegador, no celular e no computador, em português e em inglês: o botão **PT**, no alto, muda o idioma. O nome é um antigo nome tupi para a terra do Brasil.
 
+**Feito pelo Claude Opus 5.6**
+
 [Read it in English](README.md) · Projeto irmão: [Alterosas](https://github.com/ozifrs/alterosas), um olhar de perto sobre Minas Gerais
 
 ## Um mapa pequeno, aqui mesmo
@@ -56,4 +58,4 @@ A lista completa está no mapa, em **Fontes e método**, e em [CREDITS.md](CREDI
 
 O código e os desenhos originais estão sob a [licença MIT](LICENSE). Dados, ícones e letras mantêm as condições de seus autores: veja [CREDITS.md](CREDITS.md).
 
-Inspirado em [karpathy.ai/usaciv](https://karpathy.ai/usaciv) e [Europe-Civilization](https://github.com/lmveprog/Europe-Civilization). Sem ligação com os jogos Civilization; não é um produto oficial do IBGE. Feito com o Claude.
+Inspirado em [karpathy.ai/usaciv](https://karpathy.ai/usaciv) e [Europe-Civilization](https://github.com/lmveprog/Europe-Civilization). Sem ligação com os jogos Civilization; não é um produto oficial do IBGE.

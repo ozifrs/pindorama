@@ -6,6 +6,8 @@
 
 Brazil as the map of a strategy game. All of South America is there in relief, and Brazil stands on 85,106 hexagons of 100 km² each, with its 3,985 municipalities of 6,000 people or more. It runs in the browser, on phones and computers, in English and Portuguese. The name is an old Tupi one for the land of Brazil.
 
+**Made by Claude Opus 5.6**
+
 [Leia em português](LEIAME.md) · Sister project: [Alterosas](https://github.com/ozifrs/alterosas), a closer look at the state of Minas Gerais
 
 ## A small map right here
@@ -73,4 +75,4 @@ The full list is in the map, under **Sources and method**, and in [CREDITS.md](C
 
 The code and the original artwork are under the [MIT licence](LICENSE). Data, icons and fonts keep the terms of their authors: see [CREDITS.md](CREDITS.md).
 
-Inspired by [karpathy.ai/usaciv](https://karpathy.ai/usaciv) and [Europe-Civilization](https://github.com/lmveprog/Europe-Civilization). Not affiliated with the Civilization games, nor an official product of IBGE. Made with Claude.
+Inspired by [karpathy.ai/usaciv](https://karpathy.ai/usaciv) and [Europe-Civilization](https://github.com/lmveprog/Europe-Civilization). Not affiliated with the Civilization games, nor an official product of IBGE.
