@@ -82,7 +82,7 @@ It uses no outside library. The scripts that prepared the data are not included.
 
 - Population of 2026, GDP of 2023 and the crops, herds and forest products of 2025 add up to IBGE's totals for the country.
 - A mining title does not mean that the mine is running, and a large area does not mean a lot of ore. The outlines come from the register of the National Mining Agency. Private persons, and firms with a person’s full name, are not named as holders.
-- The accounts of the town halls are those sent to the National Treasury for 2025: 5,503 of the 5,571 are here.
+- The accounts of the town halls are those sent to the National Treasury for 2025: 5,505 of the 5,571 are here.
 - Human development and life expectancy are from 2010, because nobody has calculated them for each town since then. The value added by each sector is from 2021, the last year IBGE has given by town.
 - IBGE gives the inequality index only for the states and the country. The figure of each town was worked out from the census table of incomes.
 - Land cover, students, GDP by sector and the 2010 figures were read from public copies of official tables, not from the producers' own files. [CREDITS.md](CREDITS.md) says which.

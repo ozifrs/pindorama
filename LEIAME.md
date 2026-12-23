@@ -64,7 +64,7 @@ Para pôr uma cópia sua no ar, faça um fork deste repositório, abra **Setting
 
 - A população de 2026, o PIB de 2023 e as lavouras, os rebanhos e os produtos da mata de 2025 somam os totais do IBGE para o país.
 - Ter um título de lavra não quer dizer que a mina funcione, e área grande não quer dizer muito minério. Os contornos vêm do cadastro da Agência Nacional de Mineração. Pessoas físicas, e firmas com o nome completo de alguém, não aparecem como titulares.
-- As contas das prefeituras são as enviadas ao Tesouro Nacional sobre 2025: aqui estão 5.503 das 5.571.
+- As contas das prefeituras são as enviadas ao Tesouro Nacional sobre 2025: aqui estão 5.505 das 5.571.
 - Desenvolvimento humano e expectativa de vida são de 2010, porque ninguém os calculou por município desde então. O valor de cada setor é de 2021, o último ano que o IBGE deu por município.
 - O IBGE só dá o índice de desigualdade para os estados e o país. O número de cada município foi calculado pela tabela de rendas do Censo.
 - Uso da terra, estudantes, PIB por setor e os números de 2010 vêm de cópias públicas de tabelas oficiais, não dos arquivos dos produtores. O [CREDITS.md](CREDITS.md) diz quais.
