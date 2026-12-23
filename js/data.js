@@ -1,9 +1,9 @@
-/* Pindorama: loads the data files and gives the rest of the app one object, D. */
+/* Pindorama: loads the data files and gives the rest of the app one object, D. What the first view needs comes first; the rest follows by itself or when a page asks for it. */
 (function(){
 'use strict';
 const P=window.P=window.P||{};
-const FILES={world:['data/world.json',553],towns:['data/towns.json',1436],states:['data/states.json',10],lines:['data/lines.json',204],sites:['data/sites.json',230],src:['data/sources.json',17],icons:['data/icons.json',122],
-  sprites:['art/sprites.json',5],ground:['art/ground.webp',942],atlas:['art/sprites.webp',730],relief:['art/relief.webp',207],field:['art/field.png',326],ctx:['art/ctx.webp',55]};
+const FILES={world:['data/world.json',554],towns:['data/towns.json',1220],states:['data/states.json',10],lines:['data/lines.json',280],places:['data/places.json',230],src:['data/sources.json',22],icons:['data/icons.json',394],
+  sprites:['art/sprites.json',5],ground:['art/ground.webp',942],atlas:['art/sprites.webp',730],relief:['art/relief.webp',208],field:['art/field.png',326],ctx:['art/ctx.webp',55]};
 
 /* one small raw-deflate decoder, for browsers without DecompressionStream('deflate-raw') */
 function inflate(src,size){
@@ -31,7 +31,9 @@ async function unpack(b64,size){
 }
 const image=blob=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(blob);i.onload=()=>{ok(i)};i.onerror=()=>no(Error('An image of the map could not be read.'));i.src=u});
 
-/* fetch everything; progress(kbDone,kbTotal) */
+/* some files are one packed text */
+const text=u=>new TextDecoder().decode(u),open=async J=>J.z?JSON.parse(text(await unpack(J.z[1],J.z[0]))):J,un=a=>unpack(a[1],a[0]);
+/* fetch everything the first view needs; progress(kbDone,kbTotal) */
 P.load=async function(progress){
   const total=Object.values(FILES).reduce((a,f)=>a+f[1],0),got={},raw={};
   const tell=()=>progress(Math.min(total,Object.values(got).reduce((a,b)=>a+b,0)),total);
@@ -41,7 +43,7 @@ P.load=async function(progress){
     if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got[k]=Math.min(kb,n/1024);tell()}}
     else parts.push(await r.arrayBuffer());
     got[k]=kb;tell();const b=new Blob(parts,{type:/webp$/.test(url)?'image/webp':/png$/.test(url)?'image/png':'application/json'});
-    raw[k]=/\.json$/.test(url)?JSON.parse(await b.text()):await image(b);
+    raw[k]=/\.json$/.test(url)?await open(JSON.parse(await b.text())):await image(b);
   }));
   return build(raw);
 };
@@ -49,22 +51,59 @@ P.load=async function(progress){
 async function build(R){
   const N=512*512,W=R.world,D=P.D={N,cols:512,rows:512,S:W.S,x0:W.x0,y0:W.y0,epochs:W.epochs,ground:W.ground,biomes:W.biomes,ucn:W.ucn,tin:W.tin,qln:W.qln,src:R.src,img:{ground:R.ground,atlas:R.atlas,relief:R.relief,field:R.field,ctx:R.ctx},sprites:R.sprites,icons:R.icons,lines:R.lines};
   const u16=a=>new Uint16Array(a.buffer,a.byteOffset,a.byteLength>>1);
-  const [own,flags,elev,etop,cd,expl,uc,ti,ql,...vis]=await Promise.all([unpack(W.own,2*N),unpack(W.flags,N),unpack(W.elev,N),unpack(W.etop,N),unpack(W.cd,N),unpack(W.expl,N),unpack(W.uc,2*N),unpack(W.ti,2*N),unpack(W.ql,2*N),...W.vis.map(v=>unpack(v,N))]);
+  const [own,flags,elev,etop,cd,expl,uc,ti,ql,tw,...vis]=await Promise.all([unpack(W.own,2*N),unpack(W.flags,N),unpack(W.elev,N),unpack(W.etop,N),unpack(W.cd,N),unpack(W.expl,N),unpack(W.uc,2*N),unpack(W.ti,2*N),unpack(W.ql,2*N),un(R.towns.data),...W.vis.map(v=>unpack(v,N))]);
   Object.assign(D,{own:u16(own),flags,elev,etop,cd:new Int8Array(cd.buffer,cd.byteOffset,N),expl,uc:u16(uc),ti:u16(ti),ql:u16(ql)});
   const V=[];V[8]=vis[0];for(let k=1;k<9;k++){const a=V[9-k],b=vis[k],c=new Uint8Array(N);for(let i=0;i<N;i++)c[i]=a[i]^b[i];V[8-k]=c}D.vis=V;
-  /* municipalities */
-  const T=D.T=R.towns,n=D.M=T.code.length;T.n5=T.n;D.uf=T.uf_names;D.states=R.states.states;D.nation=R.states.national;D.state=Object.fromEntries(D.states.map((s,i)=>[s.uf,Object.assign(s,{i})]));
-  D.cities=[];for(let m=0;m<n;m++)if(T.p26[m]>=6000&&T.cell[m]>=0)D.cities.push(m);D.cities.sort((a,b)=>T.p26[b]-T.p26[a]);
-  T.cx=T.cell.map((c,i)=>c<0?T.x[i]:P.centre(c)[0]);T.cz=T.cell.map((c,i)=>c<0?T.z[i]:P.centre(c)[1]);D.cityAt=new Map(D.cities.map(m=>[T.cell[m],m]));D.rankOf=new Int32Array(n);[...Array(n).keys()].sort((a,b)=>T.p26[b]-T.p26[a]).forEach((m,i)=>D.rankOf[m]=i+1);
-  D.caps=new Map(D.states.filter(s=>s.cap!=null).map(s=>[s.cap,s]));D.byCode=new Map(T.code.map((c,i)=>[c,i]));
-  /* markers */
-  const S=R.sites;D.sites=S.sites;D.farm=S.farm;D.minerals=S.minerals;D.energy=S.energy;D.energyFull=S.energyfull;D.uniLeft=S.unileft;D.hist=new Set(S.hist);D.isl=S.isl;D.siteAt=new Map();D.siteOf=new Map();
-  D.sites.forEach((s,i)=>{s.i=i;if(s.c!=null)D.siteAt.set(s.c,s);for(const m of new Set([s.m,...(s.ms||[])]))if(m!=null&&m>=0){let a=D.siteOf.get(m);if(!a)D.siteOf.set(m,a=[]);a.push(s)}});
-  D.ranks=new Map();const put=(m,o)=>{let a=D.ranks.get(m);if(!a)D.ranks.set(m,a=[]);a.push(o)};
-  D.farm.forEach(f=>f.top.forEach(([m,v],i)=>put(m,{f,r:i+1,v})));for(const a of D.ranks.values())a.sort((x,y)=>x.r-y.r);
-  D.stateOf=new Uint8Array(N).fill(255);for(let i=0;i<N;i++)if(D.own[i]<n)D.stateOf[i]=T.u[D.own[i]];
+  /* municipalities: a table kept by column, one to four bytes a number */
+  const K=R.towns,nm=K.n.split('|'),n=D.M=nm.length,T=D.T={n:nm,dem:K.dem.split('|')};let p=0;
+  for(const[k,j,b,dec,lo,nul]of K.cols){const v=Array(n),d=10**dec,top=256**b-1;for(let m=0;m<n;m++){let x=0,q=1;for(let s=0;s<b;s++,q*=256)x+=tw[p+s*n+m]*q;v[m]=nul&&x===top?null:dec?Math.round(x+lo)/d:x+lo}p+=b*n;if(j<0)T[k]=v;else(T[k]||(T[k]=[]))[j]=v}
+  D.uf=K.uf_names;D.states=R.states.states;D.nation=R.states.national;D.state=Object.fromEntries(D.states.map((s,i)=>[s.uf,Object.assign(s,{i})]));
+  /* a state plays the part a region has elsewhere */
+  T.me=T.u;D.reg={me:D.uf.map(u=>D.state[u].name),im:K.im,it:K.it};
+  /* every town stands on a hexagon: that of its seat or the nearest one of its own; 120 towns smaller than a hexagon borrow one from the neighbour around them */
+  const O=D.own,cn=new Int32Array(n),seats=new Set(T.cell.filter(c=>c>=0));for(let i=0;i<N;i++)if(O[i]<n)cn[O[i]]++;
+  const close=(m,ok)=>{const c0=P.cellAt(T.x[m],T.z[m]),R=c0>>9,C=c0&511;let b=-1,bd=1e9;for(let r=Math.max(0,R-8);r<=Math.min(511,R+8);r++)for(let c=Math.max(0,C-8);c<=Math.min(511,C+8);c++){const i=r*512+c;if(seats.has(i)||!ok(i))continue;const q=P.centre(i),d=Math.hypot(q[0]-T.x[m],q[1]-T.z[m]);if(d<bd){bd=d;b=i}}return b};
+  for(let m=0;m<n;m++)if(T.cell[m]<0){let c=cn[m]?close(m,i=>O[i]===m):-1;if(c<0){c=close(m,i=>O[i]<n&&T.u[O[i]]===T.u[m]&&cn[O[i]]>1);if(c>=0){cn[O[c]]--;O[c]=m;cn[m]++}}if(c>=0){T.cell[m]=c;seats.add(c)}}
+  D.cities=[...Array(n).keys()].filter(m=>T.cell[m]>=0).sort((a,b)=>T.p26[b]-T.p26[a]);
+  T.cx=T.cell.map((c,i)=>c<0?T.x[i]:P.centre(c)[0]);T.cz=T.cell.map((c,i)=>c<0?T.z[i]:P.centre(c)[1]);D.seatAt=D.cityAt=new Map(D.cities.map(m=>[T.cell[m],m]));
+  D.byPop=[...Array(n).keys()].sort((a,b)=>T.p26[b]-T.p26[a]);D.rankOf=new Int32Array(n);D.byPop.forEach((m,i)=>D.rankOf[m]=i+1);D.caps=new Map(D.states.filter(s=>s.cap!=null).map(s=>[s.cap,s]));D.byCode=new Map(T.code.map((c,i)=>[c,i]));
+  D.cells=new Int32Array(n);D.stateOf=new Uint8Array(N).fill(255);D.pop=new Uint32Array(N);D.biome=new Uint8Array(N);for(let i=0;i<N;i++){D.biome[i]=D.flags[i]>>2&7;if(D.own[i]<n){D.stateOf[i]=T.u[D.own[i]];D.cells[D.own[i]]++}}
+  D.sum=n;D.isl=R.places.isl;D.old2=R.places.old2||'';D.smallAt=new Map();D.districts=[];D.villages=[];D.districtsOf=Array.from({length:n},()=>[]);D.villagesOf=Array.from({length:n},()=>[]);
+  D.siteAt=new Map();D.siteOf=new Map();D.sites=[];if(P.places)P.places(D,R);
   return D;
 }
+/* numbers of variable length: seven bits a byte, the highest one says that more follow */
+P.reader=u=>{let p=0;const f=()=>{let v=0,k=1;for(;;){const b=u[p++];v+=(b&127)*k;if(b<128)return v;k*=128}};f.end=()=>p>=u.length;return f};
+const get=async f=>{let r;for(let t=0;;t++){try{r=await fetch('data/'+f);if(!r.ok)throw Error(r.status);return open(await r.json())}catch(e){if(t>1)throw e;await new Promise(z=>setTimeout(z,600*(t+1)))}}};
+/* files that come after the first view. Each is asked for once; the promise is kept, and forgotten when it fails so that it can be asked for again */
+const jobs={},later=(k,f)=>P[k]=()=>jobs[k]||(jobs[k]=f().catch(e=>{delete jobs[k];throw e}));
+/* farm output, mines, caves; and the official registers of places: museums, plants, mines, dams, geological sites */
+later('more',async()=>{const D=P.D,[K,J]=await Promise.all([get('riches.json'),get('reg.json')]);for(const k of['fs','fv','mc','ms','mm','cav','arc'])K[k]={bytes:await un(K[k])};P.riches(D,{riches:K});P.register(D,J);P.lateRiches();return D.more=true});
+/* by hexagon: people, income, climate, basins, exploration permits; and the names of what the country protects */
+later('deep',async()=>{
+  const J=await get('deep.json'),D=P.D,M=D.M,[pp,inc,c1,c2,zone,pc,pm,her]=await Promise.all([J.pop,J.inc,...J.clm,J.zone,J.per.c,J.per.m,J.her].map(un)),X={inc,zone,per:{},her:text(her).split('\n'),clm:[]};
+  for(let i=0;i<D.N;i++){const v=pp[i]|pp[D.N+i]<<8;D.pop[i]=v<=50000?v:50000+(v-50000)*100}
+  /* temperature (fifths of a degree above 8) and rainfall (steps of 20 mm), written as steps from one Brazilian hexagon to the next */
+  for(const u of[c1,c2]){const v=new Uint8Array(D.N);let p=0,q=0;for(let i=0;i<D.N;i++)if(D.own[i]<M)v[i]=q=q+u[p++]&255;X.clm.push(v)}
+  const a=P.reader(pc),b=P.reader(pm);J.per.k.forEach((k,i)=>{const cells=[],v=new Float32Array(M);let p=0;for(let n=a();n--;)cells.push(p+=a());p=0;for(let n=b();n--;){p+=b();v[p]=b()/10}X.per[k]={pe:J.per.s[i][0],rq:J.per.s[i][1],km:J.per.s[i][2],cells,v,o:[...v.keys()].filter(m=>v[m]>0).sort((x,y)=>v[y]-v[x])}});
+  return D.deep=X});
+/* addresses of the census in each hexagon, and where the water of each hexagon goes */
+later('hexa',async()=>{
+  const J=await get('hexa.json'),D=P.D,N=D.N,F=J.flow,X={adr:[]},[n,d,l,r,o,...adr]=await Promise.all([F.n,F.d,F.l,F.r,F.o,...J.adr].map(un));
+  for(const u of adr){const f=P.reader(u),v=new Uint32Array(N);let p=0;while(!f.end()){p+=f();v[p]=f()}X.adr.push(v)}
+  const f=P.reader(n),nx=new Int32Array(N).fill(-2),ln=new Float32Array(N),rid=new Uint16Array(N),ex=new Float32Array(N),ez=new Float32Array(N),k=o.length,sg=v=>v>127?v-256:v;let i=0;
+  for(let q=0;q<k;q++){i+=f();const dr=sg(d[q]),dc=sg(d[k+q]);nx[i]=dr===127?-1:i+dr*512+dc;ln[i]=(l[q]|l[k+q]<<8)/4;rid[i]=r[q]|r[k+q]<<8;const c=P.centre(i);ex[i]=c[0]+((o[q]&15)-7.5)/7.5;ez[i]=c[1]+((o[q]>>4)-7.5)/7.5}
+  X.flow={nx,ln,rid,ex,ez,names:[null,...F.names.split('|')]};return D.hexa=X});
+/* every mining title with its holder: number, year, kind, mineral, holder, hectares; then the hexagons each one touches */
+later('titles',async()=>{
+  const I=await get('titles.json'),D=P.D,[tn,tt,th,tw]=await Promise.all([I.n,I.t,I.h,I.w].map(un)),n=I.c,names=text(tn).split('\n'),w=P.reader(th),g=P.reader(tw),t=[],at=new Map();let c0=0;
+  for(let i=0;i<n;i++){const h=tt[5*n+i]|tt[6*n+i]<<8,o={no:tt[i]|tt[n+i]<<8|tt[2*n+i]<<16,y:1900+tt[3*n+i],f:tt[4*n+i]>>6,k:I.k[tt[4*n+i]&63]||null,h:h===65535?null:names[h],ha:(tt[7*n+i]|tt[8*n+i]<<8|tt[9*n+i]<<16)/10,L:[]};let p=c0;for(let k=w(),j=0;j<k;j++){p+=w();if(!j)c0=p;const s=g()/100;o.L.push([p,s]);const l=at.get(p);if(l)l.push([o,s]);else at.set(p,[[o,s]])}t.push(o)}
+  return D.titles={tit:t,titAt:at}});
+/* districts and villages with their people */
+later('small',async()=>{
+  const J=await get('villages.json'),D=P.D;
+  for(const[k,t]of[['d','districts'],['v','villages']]){const[nn,b]=await Promise.all([un(J[k].n),un(J[k].b)]),c=J[k].c,N=text(nn).split('|');D[t]=N.map((n,i)=>({i,n,m:b[i]|b[c+i]<<8,p:b[2*c+i]|b[3*c+i]<<8|b[4*c+i]<<16,x:((b[5*c+i]|b[6*c+i]<<8)-2000)/20,z:((b[7*c+i]|b[8*c+i]<<8)-2000)/20,t:k}));for(const q of D[t])D[t+'Of'][q.m].push(q)}
+  for(const d of[...D.districts,...D.villages]){const c=P.cellAt(d.x,d.z);if(c<0||D.seatAt.has(c))continue;let a=D.smallAt.get(c);if(!a)D.smallAt.set(c,a=[]);a.push(d)}return true});
 /* geometry on the grid: 1 world unit = centre to corner of a hexagon */
 const Q=Math.sqrt(3);
 P.centre=i=>{const r=i>>9,c=i&511;return[Q*(c+.5*(r&1)),1.5*r]};

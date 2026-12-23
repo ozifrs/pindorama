@@ -76,7 +76,7 @@ void main(){
 /* shows the tiles, tints them with the current theme and marks the selection */
 const GVS=HEAD+HGT+`in vec2 a; uniform mat4 uVP; uniform vec3 uRect; out vec2 vP,vT; out float vW;
 void main(){vT=a;vP=uRect.xy+a*uRect.z;gl_Position=uVP*vec4(vP.x,hgt(vP),vP.y,1.);vW=gl_Position.w;gl_Position.z=0.;}`;
-const GFS=HEAD+`in vec2 vP,vT; in float vW; out vec4 o; uniform sampler2D tT,tP,tL0,tL1,tRelief; uniform usampler2D tB,tC; uniform vec3 uTU,uPU; uniform float uFade,uPx,uOn0,uOn1,uMix,uDist,uHaze,uDim; uniform int uSel,uSelS; uniform ivec2 uHex;
+const GFS=HEAD+`in vec2 vP,vT; in float vW; out vec4 o; uniform sampler2D tT,tP,tL0,tL1,tRelief,tFog; uniform usampler2D tB,tC; uniform vec3 uTU,uPU; uniform float uFade,uPx,uOn0,uOn1,uMix,uDist,uHaze,uDim,uFog; uniform int uSel,uSelS; uniform ivec2 uHex;
 vec4 lens(sampler2D t,ivec2 c,vec2 u,float near){vec4 q=near>=1.?texelFetch(t,c,0):near<=0.?texture(t,u):mix(texture(t,u),texelFetch(t,c,0),near);return q;}
 void main(){
   vec2 ut=uTU.xy+vT*uTU.z,up=uPU.xy+vT*uPU.z;vec4 T=uFade>=1.?texture(tT,ut):mix(texture(tP,up),texture(tT,ut),uFade);vec3 col=T.rgb;vec2 p=vP;ivec2 c=cellOf(p);bool in_=inGrid(c);
@@ -87,6 +87,9 @@ void main(){
     vec3 none=vec3(.80,.80,.77)*(1.+hp+rl*.5),tint=(q.a>.001?q.rgb/q.a:vec3(0.))*(1.+hp+rl*.42);vec3 z=mix(none,tint,clamp(q.a*1.02,0.,1.));col=mix(col,z,T.a*on);
   }
   if(on>0.)col=mix(col,vec3(dot(col,vec3(.33))),(1.-T.a)*on*.27);
+  if(uFog>0.&&in_){float near=smoothstep(2.,4.5,uPx);vec2 u=vec2((p.x/1.7320508+.25)/512.,(p.y/1.5+.5)/512.);float fg=(near>=1.?texelFetch(tFog,c,0).r:mix(texture(tFog,u).r,texelFetch(tFog,c,0).r,near))*uFog*T.a;
+    if(fg>0.){float rl=texture(tRelief,(p-F0)/FD).r-.50196,lu=dot(col,vec3(.3,.59,.11));vec3 q=vec3(.90,.885,.80)*(1.+rl*1.7+(lu-.36)*.16);vec2 d=p-ctr(c);uvec4 C=texelFetch(tC,c,0),B=texelFetch(tB,c,0);float dm=9.,ds=9.;for(int i=0;i<6;i++){float w=.8660254-dot(d,U[i]);if((C.a>>uint(i)&1u)==1u)dm=min(dm,w);if((B.r>>uint(i)&1u)==1u)ds=min(ds,w);}
+      float w=clamp(.55/uPx,.02,.8);q=mix(q,vec3(.36,.42,.33),(1.-smoothstep(w*.6,w*1.5,dm))*mix(.10,.42,smoothstep(.8,4.,uPx)));w=clamp(1.1/uPx,.04,1.2);q=mix(q,vec3(.12,.30,.22),(1.-smoothstep(w*.6,w*1.4,ds))*.60);col=mix(col,q,fg);}}
   if(in_){vec2 d=p-ctr(c);float fe=1.2/uPx;
     if(uSelS>=0){uvec4 C=texelFetch(tC,c,0);if(int(C.g)!=uSelS)col=mix(col,vec3(dot(col,vec3(.33)))*.8,T.a*uDim*.5);}
     if(uSel>=0&&uPx>2.){uvec4 M=texelFetch(tB,c,0);if(int(M.b)+int(M.a)*256==uSel){float dm=9.;for(int i=0;i<6;i++)if((M.g>>uint(i)&1u)==1u)dm=min(dm,.8660254-dot(d,U[i]));col=mix(col,vec3(1.,.93,.55),.14+.42*smoothstep(.5,.0,dm)*step(dm,8.));col=mix(col,vec3(1.,.98,.85),smoothstep(.05+fe,.05,dm)*step(dm,8.));}}
@@ -95,13 +98,15 @@ void main(){
 }`;
 const LVS=HEAD+HGT+`in vec2 p,n; in vec3 s; uniform mat4 uVP; uniform float uPx; uniform vec3 uWid; uniform float uSmall; out float vS,vA,vH,vF; out vec2 vP;
 void main(){float px=max(s.y*uWid.x*uPx,uWid.y+uWid.z*s.y),hw=px*.5/uPx,ho=hw+1./uPx;vec2 q=p+n*s.x*ho;vS=s.x*ho/hw;vH=px;vA=s.z;vP=q;vF=mix(1.,smoothstep(.15,.9,s.y*2.2+uPx*.35-.35),uSmall);gl_Position=uVP*vec4(q.x,hgt(q)+.004,q.y,1.);gl_Position.z=0.;}`;
-const LFS=HEAD+`in float vS,vA,vH,vF; in vec2 vP; out vec4 o; uniform usampler2D tA; uniform int uKind; uniform float uPx,uA;
-void main(){float a=abs(vS),w=fwidth(vS)*1.1+.0001,al=smoothstep(1.+w*.5,1.-w*.5,a)*uA*vF;vec3 c;ivec2 k=cellOf(vP);uint v=inGrid(k)?texelFetch(tA,k,0).r:21u;bool B=v>=1u&&v<=20u;
+const LFS=HEAD+`in float vS,vA,vH,vF; in vec2 vP; out vec4 o; uniform usampler2D tA; uniform int uKind; uniform float uPx,uA,uT,uEnd; uniform vec3 uC;
+void main(){float a=abs(vS),w=fwidth(vS)*1.1+.0001,al=smoothstep(1.+w*.5,1.-w*.5,a)*uA*vF;vec3 c;ivec2 k=cellOf(vP);uint v=inGrid(k)?texelFetch(tA,k,0).r:21u;bool B=v>=1u&&v<=20u;if(vA>uEnd)discard;
   if(uKind==0){c=mix(vec3(.12,.36,.44),vec3(.29,.60,.63),smoothstep(1.,.35,a));if(!B){c=vec3(.36,.52,.57);al*=.60;}if(v==0u||v==20u)al*=.12;}
   else if(uKind==1){c=mix(vec3(.36,.27,.18),vec3(.93,.85,.66),smoothstep(.80,.58,a)*smoothstep(2.,3.4,vH));if(vH<2.)c=vec3(.47,.35,.24);if(!B)al=0.;}
   else if(uKind==2){float t=fract(vA*1.9),h=smoothstep(.0,.06,t)*smoothstep(.56,.50,t);c=vec3(.21,.18,.20);if(vH>2.2)c=mix(c,vec3(.95,.92,.85),h*smoothstep(.62,.40,a));if(!B)al=0.;}
   else if(uKind==3){c=mix(vec3(.30,.27,.24),vec3(1.,.99,.95),smoothstep(.78,.52,a));al*=smoothstep(1.,.70,a)*.55+.45;}
-  else{c=mix(vec3(.17,.22,.08),vec3(1.,.83,.18),smoothstep(.84,.62,a));}
+  else if(uKind==4){c=mix(vec3(.17,.22,.08),vec3(1.,.83,.18),smoothstep(.84,.62,a));}
+  else if(uKind==8){c=mix(vec3(.05,.12,.09),uC,smoothstep(.80,.60,a));float t=fract(vA*uPx*.030-uT);c=mix(c,vec3(1.),smoothstep(.62,.50,a)*smoothstep(.0,.10,t)*smoothstep(.42,.30,t)*.55);}
+  else{float t=fract(vA*uPx*.06);c=mix(vec3(.05,.12,.09),uC,smoothstep(.80,.60,a));al*=smoothstep(.0,.06,t)*smoothstep(.62,.56,t);}
   o=vec4(c*al,al);}`;
 const SVS=HEAD+HGT+`in vec2 q; in vec4 i; uniform sampler2D tRect; uniform mat4 uVP; uniform vec2 uView; uniform float uFoc,uGrow,uDist,uHaze; out vec2 vUV; out float vHz;
 void main(){int id=int(i.w+.5);vec4 a=texelFetch(tRect,ivec2(id,0),0),b=texelFetch(tRect,ivec2(id,1),0);vec4 c=uVP*vec4(i.x,hgt(i.xy),i.y,1.);float s=uFoc/c.w*i.z*uGrow;vec2 f=(q*b.xy-b.zw)*s;c.xy+=vec2(f.x,-f.y)/uView*2.*c.w;c.z=0.;gl_Position=c;vUV=mix(a.xy,a.zw,q);vHz=clamp((c.w/uDist-1.05)*uHaze,0.,.40);}`;
@@ -111,11 +116,11 @@ void main(){vec4 c=texture(tS,vUV,-.45);c.rgb=mix(c.rgb,vec3(.78,.87,.90)*c.a,vH
 
 const rnd=(a,b)=>{let t=Math.imul(a^0x9E3779B9,0x85EBCA6B)^Math.imul((b+0x7F4A7C15)|0,0xC2B2AE35);t^=t>>>15;t=Math.imul(t,0x2545F491);t^=t>>>13;t=Math.imul(t,0x9E3779B1);return((t^t>>>16)>>>0)/4294967296};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
-P.rnd=rnd;P.clamp=clamp;P.smooth=smooth;
+P.rnd=rnd;P.clamp=clamp;P.smooth=smooth;P.lerp=lerp;
 
 class Map3D{
   constructor(canvas,D){
-    this.cv=canvas;this.D=D;this.year=8;this.sel=-1;this.selS=-1;this.hex=-1;this.nature=1;this.kinds=new Set();this.show={roads:1,rivers:1};
+    this.cv=canvas;this.D=D;this.year=8;this.sel=-1;this.selS=-1;this.hex=-1;this.nature=1;this.kinds=new Set();this.show={roads:1,rivers:1};this.paths=[];this.fog=null;this.fogA=0;this.fogOpen=null;this.t=0;
     this.cam={x:399,z:385,px:1};this.vw=390;this.vh=800;this.dpr=1;this.free={t:0,b:0,l:0,r:0};this.chunks=new Map();this.instKey='';this.tiles=new Map();this.ver=0;this.cost=6;this.lensMix=1;this.lens=[null,null];this.on=[0,0];this.lost=false;this.prepare();
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true});canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.init();this.onrestore&&this.onrestore()});this.init();
   }
@@ -158,7 +163,7 @@ class Map3D{
     this.an=gl.getExtension('EXT_texture_filter_anisotropic');this.fb=gl.createFramebuffer();this.tiles.clear();this.spare=[];
     const vao=f=>{const v=gl.createVertexArray();gl.bindVertexArray(v);f();gl.bindVertexArray(null);return v},buf=(t,d,u)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u||gl.STATIC_DRAW);return b},M=this.NG=20,gv=new Float32Array((M+1)**2*2),gi=new Uint16Array(M*M*6);let k=0;for(let j=0;j<=M;j++)for(let i=0;i<=M;i++){gv[k++]=i/M;gv[k++]=j/M}k=0;for(let j=0;j<M;j++)for(let i=0;i<M;i++){const a=j*(M+1)+i;gi.set([a,a+M+1,a+1,a+1,a+M+1,a+M+2],k);k+=6}
     this.vg=vao(()=>{buf(gl.ARRAY_BUFFER,gv);const a=this.pg.a('a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);buf(gl.ELEMENT_ARRAY_BUFFER,gi)});this.vq=vao(()=>{buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]));const a=this.pb.a('a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
-    this.vl=this.lineGeo.map(g=>({n:g.i.length,v:vao(()=>{buf(gl.ARRAY_BUFFER,g.v);[['p',2,0],['n',2,8],['s',3,16]].forEach(([k,c,o])=>{const a=this.pl.a(k);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,c,gl.FLOAT,false,28,o)});buf(gl.ELEMENT_ARRAY_BUFFER,g.i)})}));
+    this.line_=g=>({n:g.i.length,v:vao(()=>{buf(gl.ARRAY_BUFFER,g.v);[['p',2,0],['n',2,8],['s',3,16]].forEach(([k,c,o])=>{const a=this.pl.a(k);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,c,gl.FLOAT,false,28,o)});buf(gl.ELEMENT_ARRAY_BUFFER,g.i)})});this.vl=this.lineGeo.map(this.line_);for(const p of this.paths)p.g=null;t.fog=tex(T2,LI,LI);gl.texImage2D(T2,0,gl.R8,512,512,0,gl.RED,gl.UNSIGNED_BYTE,this.fog||new Uint8Array(512*512));
     this.vs={n:0};this.vs.v=vao(()=>{buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]));let a=this.ps.a('q');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);this.vs.b=buf(gl.ARRAY_BUFFER,16,gl.DYNAMIC_DRAW);a=this.ps.a('i');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(a,1)});this.instKey='';
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     /* the coarse picture of the whole continent first; one tile is timed to know how fast this device paints */
@@ -169,9 +174,19 @@ class Map3D{
   /* theme colours: fn(cell) -> [r,g,b] or null. The old colours fade into the new ones */
   setLens(fn,fade){const D=this.D,V=D.vis[8],L=new Uint8Array(4*D.N),gl=this.gl;if(fn)for(let i=0;i<D.N;i++){if(V[i]<1||V[i]>20)continue;const c=fn(i);if(c){L[4*i]=c[0];L[4*i+1]=c[1];L[4*i+2]=c[2];L[4*i+3]=255}}
     [this.tx.L[0],this.tx.L[1]]=[this.tx.L[1],this.tx.L[0]];this.lens=[this.lens[1],L];this.on=[this.on[1],fn?1:0];gl.bindTexture(gl.TEXTURE_2D,this.tx.L[1]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,L);gl.generateMipmap(gl.TEXTURE_2D);this.lensT=fade?performance.now():-1e9;this.lensMix=fade?0:1}
-  /* which markers have models, and whether trees and hills are drawn */
-  setShow(kinds,nature){this.kinds=new Set(kinds);this.nature=nature?1:0;this.chunks.clear();this.instKey=''}
-  has(s){return this.kinds.has(s.k)}
+  /* nature: 1 trees and hills too, 0 only towns and places, -1 no houses either, so that the colour of each hexagon can be seen */
+  setShow(kinds,nature,extra){this.extra=!!extra;this.kinds=new Set(kinds);this.nature=nature>0?1:0;this.bare=nature<0;this.chunks.clear();this.instKey=''}
+  has(s){return this.kinds.has(s.k)&&(!s.small||this.extra)}
+  /* a veil over the municipalities for which open(m) is false */
+  setFog(open){const D=this.D,gl=this.gl;this.chunks.clear();this.instKey='';if(!open){this.fogTo=0;this.fogOpen=null;return}const f=this.fog=new Uint8Array(D.N);for(let i=0;i<D.N;i++)f[i]=D.own[i]<D.M&&!open(D.own[i])?255:0;
+    for(let i=0;i<D.N;i++)if(D.own[i]>=D.M){let a=0,n=0;for(let k=0;k<6;k++){const j=P.nb(i,k);if(j>=0&&D.own[j]<D.M){a+=f[j];n++}}if(n)f[i]=a/n}
+    gl.bindTexture(gl.TEXTURE_2D,this.tx.fog);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,512,512,0,gl.RED,gl.UNSIGNED_BYTE,f);this.fogTo=1;this.fogOpen=open}
+  /* lines drawn on top: {pts:[[x,z]..], c:[r,g,b], w: pixels, kind: 8 route | 9 dashed, round, end: length shown} */
+  setPaths(L){const gl=this.gl;for(const p of this.paths)if(p.g)gl.deleteVertexArray(p.g.v);this.paths=L||[]}
+  sync(){this.gl.finish()}
+  isIn(x,z){const c=P.cellAt(x,z);return c>=0&&this.D.own[c]<this.D.M}
+  /* the sharpness of the picture, lower while a slow device moves the map */
+  scale(d){this.dpr=d;const W=Math.round(this.vw*d),H=Math.round(this.vh*d);if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H}}
   /* ---------- camera */
   height(x,z){const u=clamp((x-X0)/DX,0,.9985)*728-.5,v=clamp((z-Z0)/DZ,0,.998)*852-.5,i=Math.max(0,u|0),j=Math.max(0,v|0),a=Math.max(0,u-i),b=Math.max(0,v-j),f=this.hf,i1=Math.min(727,i+1),j1=Math.min(851,j+1),t=(f[j*728+i]*(1-a)+f[j*728+i1]*a)*(1-b)+(f[j1*728+i]*(1-a)+f[j1*728+i1]*a)*b;return(t/255)**2*6000*HK}
   pitch(px){return lerp(74,51,smooth(Math.log(.5),Math.log(20),Math.log(px)))*Math.PI/180}
@@ -199,12 +214,12 @@ class Map3D{
       case 5:return r<.36?s.caat1:r<.7?s.caat2:r<.95?s.caat3:s.carnauba;case 7:return r<.45?s.wet1:r<.85?s.wet2:s.buriti;case 8:return s.mangue;case 13:return r<.5?s.euc1:s.euc2;case 17:return s.coffee}
     const b=(D.flags[i]>>2)&7;return b===1?s.rain3:b===2?s.caat2:b===3?s.cerr2:b===4?s.atl2:b===6?s.wet2:s.cerr3}
   cell(i,out){
-    const D=this.D,v=D.vis[this.year][i];if(v===0||v===20||v===22){this.site(i,out);return}if(v===21)return;
-    const r=i>>9,c=i&511,x=Q*(c+.5*(r&1)),z=1.5*r,s=this.sid,N=this.nature,pop=D.cityAt.get(i),st=D.siteAt.get(i),rel=D.flags[i]&3;if(!N&&pop==null&&!st)return;
+    const D=this.D,v=D.vis[this.year][i];if(this.fogOpen&&D.own[i]<D.M&&!this.fogOpen(D.own[i]))return;if(this.bare||v===0||v===20||v===22){if(D.cityAt.has(i)&&!this.bare)this.city(i,D.cityAt.get(i),(dx,dz,sc,id)=>out.push(Q*((i&511)+.5*(i>>9&1))+dx,1.5*(i>>9)+dz,sc,id),()=>{});else this.site(i,out);return}if(v===21)return;
+    const r=i>>9,c=i&511,x=Q*(c+.5*(r&1)),z=1.5*r,s=this.sid,N=this.nature,pop=D.cityAt.get(i),st=D.siteAt.get(i),rel=D.flags[i]&3;if(!N&&pop==null&&!(st&&this.has(st)))return;
     const put=(dx,dz,sc,id)=>out.push(x+dx,z+dz,sc,id),wet=k=>{const j=P.nb(i,k),q=j<0?0:D.vis[this.year][j];return q===0||q===20||q===22};
     const ring=(n,rad,p,sc,seed)=>{if(!N)return;for(let k=0;k<n;k++){const a=(k/n)*6.283+rnd(i,seed+k)*.7,q=Math.floor(((a+.5236)%6.283)/1.0472)%6;if(rnd(i,seed+40+k)>p||wet(q))continue;const u=rad*(.86+rnd(i,seed+20+k)*.28);put(Math.cos(a)*u,Math.sin(a)*u*.92,sc*(.86+rnd(i,seed+60+k)*.28),this.tree(i,seed+k))}};
     if(pop!=null){this.city(i,pop,put,ring);return}
-    if(st&&this.has(st)){this.site(i,out);const q=st.k;if(q==='park')ring(5,.66,v<=8?.8:.3,.9,3);else if(!['wonder','nature','stadium','airport'].includes(q)&&v<=8&&v!==6)ring(6,.74,.45,.78,3);return}
+    if(st&&this.has(st)&&st.sp){this.site(i,out);const q=st.k;if(q==='parq')ring(5,.66,v<=8?.8:.3,.9,3);else if(!['mon','pico','est','aero'].includes(q)&&v<=8&&v!==6)ring(6,.74,.45,.78,3);return}
     if(!N)return;
     if(rel===2&&v!==10&&rnd(i,90)<.86){const b=(D.flags[i]>>2)&7,a=rnd(i,91),hi=D.etop[i]*20;let id=b===4?(hi>1900?(a<.6?s.peak:s.ridge1):a<.34?s.dome1:a<.66?s.dome2:a<.84?s.ridge1:s.ridge2):b===3||b===2?(a<.36?s.mesa1:a<.7?s.mesa2:a<.85?s.ridge1:s.ridge2):b===1?(hi>1400?(a<.5?s.mesa1:s.peak):a<.5?s.ridge1:s.ridge2):a<.5?s.hill1:s.ridge2;put((rnd(i,92)-.5)*.16,.05,.93+rnd(i,93)*.14,id);ring(6,.80,v<=8?.7:.22,.72,3);return}
     if(rel===1&&v!==10&&v!==18&&rnd(i,90)<.62){const a=rnd(i,91),id=v<=3?s.hill1:v===5||v===4?(a<.5?s.hill3:s.hill2):a<.34?s.hill1:a<.7?s.hill2:s.hill3;put((rnd(i,92)-.5)*.24,-.02,.86+rnd(i,93)*.16,id);ring(6,.74,v<=3?.85:v<=8?.5:.16,.76,3);return}
@@ -228,9 +243,9 @@ class Map3D{
     if(this.lost)return false;const gl=this.gl,v=this.view(),px=this.cam.px,dp=px*this.dpr,T2=gl.TEXTURE_2D;this.n=(this.n||0)+1;let busy=false;
     /* paint what is missing, a little per frame */
     const cov=this.cover(),miss=cov.filter(t=>{const q=this.tiles.get(t[0]+'/'+t[1]+'/'+t[2]);return!q||q.ver!==this.ver}).sort((a,b)=>a[3]-b[3]);let left=Math.max(1,Math.floor((moving?7:13)/this.cost));if(moving&&this.cost>9&&this.n%Math.ceil(this.cost/9))left=0;for(const t of miss){if(left--<=0)break;this.bake(t[0],t[1],t[2])}if(miss.length)busy=true;
-    this.lensMix=clamp((now-(this.lensT||-1e9))/320,0,1);if(this.lensMix<1)busy=true;
+    this.lensMix=clamp((now-(this.lensT||-1e9))/320,0,1);if(this.lensMix<1)busy=true;if(this.fogTo!=null&&this.fogA!==this.fogTo){const s=clamp(now-(this.fT||now),0,60)/420;this.fogA=this.fogTo>this.fogA?Math.min(this.fogTo,this.fogA+s):Math.max(this.fogTo,this.fogA-s);busy=true}this.fT=now;
     gl.viewport(0,0,this.cv.width,this.cv.height);const off=lerp(this.on[0],this.on[1],this.lensMix)*.27;gl.clearColor(...[.050,.235,.385].map(v=>lerp(v,.2233*1.01,off)),1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.BLEND);const haze=smooth(6,16,px)*.34,u=this.pg.u,t=this.tx;gl.useProgram(this.pg.p);
-    this.bind([[T2,null],[T2,null],[T2,t.L[0]],[T2,t.L[1]],[T2,t.B],[T2,t.C],[T2,t.field],[T2,t.relief]]);['tT','tP','tL0','tL1','tB','tC','tField','tRelief'].forEach((k,i)=>u[k]&&gl.uniform1i(u[k],i));gl.uniformMatrix4fv(u.uVP,false,this.M);gl.uniform1f(u.uPx,dp);gl.uniform1f(u.uOn0,this.on[0]);gl.uniform1f(u.uOn1,this.on[1]);gl.uniform1f(u.uMix,this.lensMix);gl.uniform1f(u.uDist,v.d);gl.uniform1f(u.uHaze,haze);gl.uniform1f(u.uDim,1);gl.uniform1i(u.uSel,this.sel);gl.uniform1i(u.uSelS,this.selS);gl.uniform2i(u.uHex,this.hex<0?-1:this.hex&511,this.hex<0?-1:this.hex>>9);
+    this.bind([[T2,null],[T2,null],[T2,t.L[0]],[T2,t.L[1]],[T2,t.B],[T2,t.C],[T2,t.field],[T2,t.relief],[T2,t.fog]]);gl.uniform1f(u.uFog,this.fogA);['tT','tP','tL0','tL1','tB','tC','tField','tRelief','tFog'].forEach((k,i)=>u[k]&&gl.uniform1i(u[k],i));gl.uniformMatrix4fv(u.uVP,false,this.M);gl.uniform1f(u.uPx,dp);gl.uniform1f(u.uOn0,this.on[0]);gl.uniform1f(u.uOn1,this.on[1]);gl.uniform1f(u.uMix,this.lensMix);gl.uniform1f(u.uDist,v.d);gl.uniform1f(u.uHaze,haze);gl.uniform1f(u.uDim,this.dim||1);gl.uniform1i(u.uSel,this.sel);gl.uniform1i(u.uSelS,this.selS);gl.uniform2i(u.uHex,this.hex<0?-1:this.hex&511,this.hex<0?-1:this.hex>>9);
     gl.bindVertexArray(this.vg);cov.sort((a,b)=>a[2]-b[2]);
     for(const[L,i,j]of cov){const U=1024/2**L,q=this.tiles.get(L+'/'+i+'/'+j);let a=q,ka=0,ai=i,aj=j,pr=null,kb=0;if(q)q.use=this.n;
       const up=k0=>{for(let k=k0;k<=L-1;k++){const p=this.tiles.get((L-k)+'/'+(i>>k)+'/'+(j>>k));if(p){p.use=this.n;return[p,k]}}return null};if(!a){const f=up(1);if(!f)continue;[a,ka]=f}
@@ -239,8 +254,9 @@ class Map3D{
     if(this.tiles.size>MAXT){const L=[...this.tiles.entries()].filter(e=>e[1].L>1&&e[1].use<this.n-2).sort((a,b)=>a[1].use-b[1].use);for(const[k,q]of L.slice(0,this.tiles.size-MAXT)){this.spare.push(q.x);if(q.prev)this.spare.push(q.prev);this.tiles.delete(k)}while(this.spare.length>8)gl.deleteTexture(this.spare.pop())}
     /* rivers, borders, roads, railways */
     gl.enable(gl.BLEND);gl.useProgram(this.pl.p);const w=this.pl.u;this.bind([[T2,t.field],[T2,t.A]]);gl.uniform1i(w.tField,0);gl.uniform1i(w.tA,1);gl.uniformMatrix4fv(w.uVP,false,this.M);gl.uniform1f(w.uPx,px);
-    const line=(k,wid,al,sm)=>{if(al<=.01)return;gl.uniform1i(w.uKind,k);gl.uniform3f(w.uWid,...wid);gl.uniform1f(w.uA,al);gl.uniform1f(w.uSmall,sm);gl.bindVertexArray(this.vl[k].v);gl.drawElements(gl.TRIANGLES,this.vl[k].n,gl.UNSIGNED_INT,0)},th=this.on[1]?.45:1;
+    const line=(k,wid,al,sm,g=this.vl[k],c,end)=>{if(al<=.01)return;gl.uniform1i(w.uKind,k);gl.uniform1f(w.uEnd,end??1e9);gl.uniform3f(w.uWid,...wid);gl.uniform1f(w.uA,al);gl.uniform1f(w.uSmall,sm);if(c)gl.uniform3f(w.uC,...c);gl.bindVertexArray(g.v);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0)},th=(this.on[1]?.45:1)*(1-this.fogA*.55);
     line(0,[.34,.55,1.1],th,1);line(3,[.10,2.2,0],1,0);line(4,[.13,3.1,0],1,0);if(this.show.roads){line(2,[.115,1,0],smooth(5,11,px)*.95*th,0);line(1,[.10,.7,.5],smooth(4.5,10,px)*th,0)}
+    for(const p of this.paths){if(!p.g){const l=[1,...p.pts[0]];for(let i=1;i<p.pts.length;i++)l.push(p.pts[i][0]-p.pts[i-1][0],p.pts[i][1]-p.pts[i-1][1]);p.g=this.line_(this.ribbon([l],1,p.round??2))}gl.uniform1f(w.uT,p.anim?this.t:0);line(p.kind||8,[0,p.w||6,0],p.a??1,0,p.g,p.c||[1,.82,.3],p.end)}
     /* models */
     const grow=smooth(6.2,11,px);if(grow>.01){this.buildInstances();if(this.vs.n){gl.useProgram(this.ps.p);const s=this.ps.u;this.bind([[T2,t.field],[T2,t.rect],[T2,t.atlas]]);gl.uniform1i(s.tField,0);gl.uniform1i(s.tRect,1);gl.uniform1i(s.tS,2);gl.uniformMatrix4fv(s.uVP,false,this.M);gl.uniform2f(s.uView,this.vw,this.vh);gl.uniform1f(s.uFoc,this.vh/2*F);gl.uniform1f(s.uDist,v.d);gl.uniform1f(s.uHaze,haze);gl.uniform1f(s.uGrow,.35+.65*grow);gl.uniform1f(s.uA,Math.min(1,grow*1.6));gl.bindVertexArray(this.vs.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.vs.n)}}
     gl.bindVertexArray(null);return busy}

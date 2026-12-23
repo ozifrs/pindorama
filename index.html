@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Pindorama: Brazil in hexagons</title>
-<meta name="description" content="A strategy-game map of Brazil in hexagons: 3,985 cities, 36 themed maps, rankings and comparisons, in English and Portuguese.">
+<meta name="description" content="A strategy-game map of Brazil in hexagons: all 5,571 municipalities, 200 resources, 71 themed maps, relations between any two figures, routes, games and the journey of a raindrop. In English and Portuguese.">
 <meta property="og:title" content="Pindorama: Brazil in hexagons">
-<meta property="og:description" content="A strategy-game map of Brazil in hexagons: 3,985 cities, 36 themed maps, rankings and comparisons, in English and Portuguese.">
+<meta property="og:description" content="A strategy-game map of Brazil in hexagons: all 5,571 municipalities, 200 resources, 71 themed maps, relations between any two figures, routes, games and the journey of a raindrop. In English and Portuguese.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ozifrs.github.io/pindorama/">
 <meta property="og:image" content="https://ozifrs.github.io/pindorama/docs/cover.jpg">
@@ -27,33 +27,40 @@ function again(){var n=9,m=document.getElementById('msg');window.late=1;try{n=+s
 </head>
 <body>
 <div id="app">
-  <h1 class="vh">Pindorama</h1>
+  <h1 class="vh">Pindorama: Brazil in hexagons</h1>
   <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="ov" tabindex="0" role="application" aria-label="Map of Brazil in hexagons"></canvas>
-  <header id="top">
+  <header id="top" class="plate">
     <button id="home" type="button"><svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#1E7A4E" stroke="#F6C915" stroke-width="2.4" stroke-linejoin="round" d="M20 2 37 12v20L20 42 3 32V12z"/><path fill="#F6C915" d="M20 9 32 22 20 35 8 22z"/><circle cx="20" cy="22" r="6.6" fill="#1D5FA6"/><path fill="none" stroke="#fff" stroke-width="1.6" d="M14 20.4c4.6-.8 8.6.4 12 3.3"/></svg></button>
-    <button id="find" type="button"><i></i><span>Search Brazil</span></button>
+    <button id="find" type="button"></button>
     <button id="lang" type="button">PT</button>
     <button id="more" type="button"></button>
-    <claude-share></claude-share>
   </header>
+  <section id="hud" class="plate" aria-live="polite" hidden></section>
   <button id="mini" type="button"><canvas width="240" height="236"></canvas></button>
   <div id="tools" role="group"><button type="button" id="zin"></button><button type="button" id="zout"></button></div>
   <div id="foot">
-    <section id="strip" hidden></section>
-    <div class="wv"><nav id="themes"></nav></div>
+    <section id="tray"></section>
+    <div class="wv"><nav id="tabs"></nav></div>
   </div>
   <div id="pop" hidden></div>
   <aside id="sheet" hidden></aside>
   <div id="toast" role="status" hidden></div>
-  <div id="load"><div><svg viewBox="0 0 40 44" width="92" aria-hidden="true"><path fill="#1E7A4E" stroke="#F6C915" stroke-width="2.4" stroke-linejoin="round" d="M20 2 37 12v20L20 42 3 32V12z"/><path fill="#F6C915" d="M20 9 32 22 20 35 8 22z"/><circle cx="20" cy="22" r="6.6" fill="#1D5FA6"/><path fill="none" stroke="#fff" stroke-width="1.6" d="M14 20.4c4.6-.8 8.6.4 12 3.3"/></svg><p class="ti">Pindorama</p><div id="bar"><i></i></div><p id="msg" role="status">Loading the map</p></div></div>
+  <div id="load"><div><svg viewBox="0 0 40 44" width="92" aria-hidden="true"><path fill="#1E7A4E" stroke="#F6C915" stroke-width="2.4" stroke-linejoin="round" d="M20 2 37 12v20L20 42 3 32V12z"/><path fill="#F6C915" d="M20 9 32 22 20 35 8 22z"/><circle cx="20" cy="22" r="6.6" fill="#1D5FA6"/><path fill="none" stroke="#fff" stroke-width="1.6" d="M14 20.4c4.6-.8 8.6.4 12 3.3"/></svg><p class="ti">Pindorama</p><p class="tt">Brazil in hexagons</p><div id="bar"><i></i></div><p id="msg" role="status">Loading the map</p></div></div>
 </div>
 <ul id="cities" class="vh" aria-hidden="true"></ul>
+<script src="js/site.js" onerror="again()"></script>
 <script src="js/themes.js" onerror="again()"></script>
 <script src="js/data.js" onerror="again()"></script>
+<script src="js/places.js" onerror="again()"></script>
+<script src="js/riches.js" onerror="again()"></script>
 <script src="js/engine.js" onerror="again()"></script>
 <script src="js/labels.js" onerror="again()"></script>
 <script src="js/ui.js" onerror="again()"></script>
+<script src="js/pairs.js" onerror="again()"></script>
+<script src="js/stories.js" onerror="again()"></script>
+<script src="js/play.js" onerror="again()"></script>
+<script src="js/about.js" onerror="again()"></script>
 <script src="js/main.js" onerror="again()"></script>
 <script>if(!window.late)try{sessionStorage.removeItem('again')}catch(e){}</script>
 </body>
