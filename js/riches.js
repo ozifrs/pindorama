@@ -129,10 +129,14 @@ P.riches=(D,R)=>{
   for(const q of K.min){const cells=[];let p=0;for(let n=mc();n--;){p+=mc();cells.push([p,ms[q0++]/2.5])}const m=[];p=0;for(let n=mm();n--;){p+=mm();m.push([p,mm()/100])}m.sort((a,b)=>b[1]-a[1]);min[q.k]={...q,cells,m}}
   for(const g in MI)for(const k in MI[g]){const q=MI[g][k],z=min[k]||{n:0,km:0,m:[],cells:[]},r=RES[k]={k,cat:g,kind:'min',n:[q[0],q[1]],sym:q[2]||null,ic:q[3],al:'',c:q[4],e:q[5],d:q[6],no:z.n,km:z.km,m:z.m,cells:z.cells,s:'ANM',roy:K.roy[k]||null};r.v=new Float32Array(M);for(const[m,a]of z.m)r.v[m]=a;r.o=z.m.map(a=>a[0])}
   /* power installed in each town, by source */
-  for(const k in EN){const q=EN[k],r=RES[k]={k,cat:'ene',kind:'ene',n:[q[0],q[1]],ic:q[2],al:'',c:q[3],e:q[4],d:q[5],s:k==='ethanol'||k==='biodiesel'?'EPE, ANP':k==='oil'||k==='gas'?'ANP':'ANEEL'},w=K.mw[k];if(w){r.mw=new Float32Array(M);let t=0;for(let i=0;i<w.length;i+=2){r.mw[w[i]]=w[i+1];t+=w[i+1]}r.gw=t}}
+  for(const k in EN){const q=EN[k],r=RES[k]={k,cat:'ene',kind:'ene',n:[q[0],q[1]],ic:q[2],al:'',c:q[3],e:q[4],d:q[5],s:k==='ethanol'||k==='biodiesel'?'EPE, ANP':k==='oil'||k==='gas'?'ANP':'ANEEL'},w=K.mw[k];if(w){r.mw=new Float32Array(M);let t=0;for(let i=0;i<w.length;i+=2){r.mw[w[i]]=w[i+1];t+=w[i+1]}r.gw=t}
+    /* oil and gas of the wells on land, by town: barrels, or thousand m3, a day */
+    const o=K.oil&&(k==='oil'?K.oil.o:k==='gas'?K.oil.g:null);if(o){r.ld=new Float32Array(M);for(let i=0;i<o.length;i+=2)r.ld[o[i]]=o[i+1]}}
+  /* what oil and gas paid to each town in 2025, in R$ */
+  if(K.oil){D.oroy=new Float64Array(M);for(let i=0;i<K.oil.r.length;i+=2)D.oroy[K.oil.r[i]]=K.oil.r[i+1]}
   /* treasures */
   const pts=u=>{const f=P.reader(u),L=[];let p=0;while(!f.end())L.push([p+=f(),f()]);return L},tally=S=>{const c=new Map(),v=new Float32Array(M);for(const s of S){const i=P.cellAt(s.x,s.z);if(i>=0)c.set(i,(c.get(i)||0)+1);v[s.m]++}return[[...c],v]},many=(r,L)=>{r.sites=L;for(const s of L)for(const m of s.ms||[s.m])r.v[m]++};
-  P.lateRiches=()=>{const r=RES.geosites;if(!r)return;r.sites=D.sites.filter(s=>s.k==='geo');[r.cells,r.v]=tally(r.sites);fin(r)};
+  P.lateRiches=()=>{const r=RES.geosites;if(!r)return;r.sites=D.sites.filter(s=>s.k==='geo');[r.cells,r.v]=tally(r.sites);fin(r);if(P.pair&&P.pair.reset)P.pair.reset()};
   const fin=r=>{r.o=[...r.v.keys()].filter(m=>r.v[m]>0).sort((a,b)=>r.v[b]-r.v[a]||V.p26[b]-V.p26[a]);r.t=r.v.reduce((a,b)=>a+b,0);r.m=r.o.map(m=>[m,r.v[m]]);r.q=null;quant(r)};
   const quant=r=>{const st=r.sub==='st',Q=r.o.map(m=>r.v[m]).sort((a,b)=>a-b),qs=[.3,.5,.7,.82,.92,.98].map(f=>Q[Math.floor(f*(Q.length-1))]||1);for(let i=0;i<6;i++)qs[i]=Math.max(qs[i],i?qs[i-1]+1:2);r.q={id:r.id,res:r,n:r.n,l:st?['How many in each town, 2026','Quantas em cada município, 2026']:['Number in each town, 2026','Quantidade em cada município, 2026'],num:m=>r.v[m]||null,get:m=>r.v[m]||null,f:v=>P.int(v),t:v=>P.int(v),b:qs,bx:qs,ramp:r.ramp,col:r.c,s:r.s}};
   for(const k in TE){const q=TE[k],r=RES[k]={k,cat:'tes',kind:'tes',id:'r:'+k,sub:q[0],n:[q[1],q[2]],ic:q[3],al:'',c:q[4],e:q[5],d:q[6],ramp:steps(q[4]),cells:[],v:new Float32Array(M)};

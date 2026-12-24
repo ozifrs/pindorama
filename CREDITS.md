@@ -17,6 +17,7 @@ The code and the original artwork (ground textures and little models) are under 
 | Power plants, 23 December 2026 | ANEEL | [Generation register, SIGA](https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel), open data |
 | Ethanol and biodiesel plants, refineries | EPE, with data of ANP | [EPE's web map](https://gisepeprd2.epe.gov.br/WebMapEPE/) |
 | Oil and gas fields, October 2026 | ANP | Monthly bulletin; outlines from GeoANP |
+| Oil and gas of the wells on land by town, September 2026; royalties paid to each town, 2025 | ANP | [Royalties and other payments](https://www.gov.br/anp/pt-br/assuntos/royalties-e-outras-participacoes) |
 | Accounts of the town halls, 2025 | National Treasury, Siconfi | [Treasury's open service](https://siconfi.tesouro.gov.br/) |
 | Protected places, archaeological sites and living traditions, 2026 | Iphan | [Iphan's map service](https://geoserver.iphan.gov.br/geoserver/web/); archaeological sites only by hexagon |
 | Products with a name of their own, November 2026 | INPI | [Lists of geographical indications](https://www.gov.br/inpi/pt-br/servicos/indicacoes-geograficas/pedidos-de-indicacao-geografica-no-brasil), PDF files |

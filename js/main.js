@@ -67,7 +67,7 @@ A.select=o=>{map.sel=o.m??-1;map.hex=o.c??-1;lab.sel=o.g||null;map.selS=o.s??-1;
 /* files that come later: each is asked for when a page or a map needs it, and what is open is drawn again when it arrives */
 const jobs={},USE={city:['more','deep','titles','small'],hex:['more','deep','titles','hexa'],vil:['more','deep','titles','hexa'],res:['more','deep','titles'],state:['more'],nation:['more'],all:['more'],menu:['more'],mark:[],site:[],pick:['more'],pair:['more']};
 A.need=k=>{if(A.got[k]||jobs[k])return;jobs[k]=1;P[k]().then(()=>{A.got[k]=1;const t=A.tab,r=P.RES&&A.res&&Object.hasOwn(P.RES,A.res)?P.RES[A.res]:null,q=t==='maps'?P.M[A.meas]:null,n=UI.now;
-    if(k==='more'){if(A.res&&!r)A.res=null;if(A.pq){if(A.pq[0]!==A.pq[1]&&P.pair.of(A.pq[0])&&P.pair.of(A.pq[1])){A.pa=A.pq[0];A.pb=A.pq[1]}A.pq=null}if(!P.game.on){UI.tray();UI.paint(true)}}
+    if(k==='more'){if(A.res&&!r)A.res=null;if(A.pq){P.pair.put(...A.pq);A.pq=null}if(!P.game.on){UI.tray();UI.paint(true)}}
     else if(k==='deep'&&(q&&q.deep||t==='riq'&&r&&r.kind==='min')){UI.tray();UI.paint(true)}else if(k==='hexa'&&q&&q.id==='frm')UI.paint(true);else if(k==='small'&&!P.game.on)lab.plan({});
     if(n&&(USE[n[0]]||[]).includes(k))UI.open(n[0],n[1],{keep:1});if(n&&n[0]==='search'){const i=$('#q');if(i&&i.value)i.oninput()}ask()}).catch(e=>{jobs[k]=0;console.warn(k,e)})};
 /* somewhere worth seeing, never the same twice in a row */
