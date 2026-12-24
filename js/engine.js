@@ -163,7 +163,7 @@ class Map3D{
     this.an=gl.getExtension('EXT_texture_filter_anisotropic');this.fb=gl.createFramebuffer();this.tiles.clear();this.spare=[];
     const vao=f=>{const v=gl.createVertexArray();gl.bindVertexArray(v);f();gl.bindVertexArray(null);return v},buf=(t,d,u)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u||gl.STATIC_DRAW);return b},M=this.NG=20,gv=new Float32Array((M+1)**2*2),gi=new Uint16Array(M*M*6);let k=0;for(let j=0;j<=M;j++)for(let i=0;i<=M;i++){gv[k++]=i/M;gv[k++]=j/M}k=0;for(let j=0;j<M;j++)for(let i=0;i<M;i++){const a=j*(M+1)+i;gi.set([a,a+M+1,a+1,a+1,a+M+1,a+M+2],k);k+=6}
     this.vg=vao(()=>{buf(gl.ARRAY_BUFFER,gv);const a=this.pg.a('a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);buf(gl.ELEMENT_ARRAY_BUFFER,gi)});this.vq=vao(()=>{buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]));const a=this.pb.a('a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
-    this.line_=g=>({n:g.i.length,v:vao(()=>{buf(gl.ARRAY_BUFFER,g.v);[['p',2,0],['n',2,8],['s',3,16]].forEach(([k,c,o])=>{const a=this.pl.a(k);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,c,gl.FLOAT,false,28,o)});buf(gl.ELEMENT_ARRAY_BUFFER,g.i)})});this.vl=this.lineGeo.map(this.line_);for(const p of this.paths)p.g=null;t.fog=tex(T2,LI,LI);gl.texImage2D(T2,0,gl.R8,512,512,0,gl.RED,gl.UNSIGNED_BYTE,this.fog||new Uint8Array(512*512));
+    this.line_=g=>{const b=[];return{n:g.i.length,b,v:vao(()=>{b.push(buf(gl.ARRAY_BUFFER,g.v));[['p',2,0],['n',2,8],['s',3,16]].forEach(([k,c,o])=>{const a=this.pl.a(k);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,c,gl.FLOAT,false,28,o)});b.push(buf(gl.ELEMENT_ARRAY_BUFFER,g.i))})}};this.unline=g=>{gl.deleteVertexArray(g.v);for(const x of g.b)gl.deleteBuffer(x)};this.vl=this.lineGeo.map(this.line_);for(const p of this.paths)p.g=null;t.fog=tex(T2,LI,LI);gl.texImage2D(T2,0,gl.R8,512,512,0,gl.RED,gl.UNSIGNED_BYTE,this.fog||new Uint8Array(512*512));
     this.vs={n:0};this.vs.v=vao(()=>{buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]));let a=this.ps.a('q');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);this.vs.b=buf(gl.ARRAY_BUFFER,16,gl.DYNAMIC_DRAW);a=this.ps.a('i');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(a,1)});this.instKey='';
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     /* the coarse picture of the whole continent first; one tile is timed to know how fast this device paints */
@@ -182,7 +182,7 @@ class Map3D{
     for(let i=0;i<D.N;i++)if(D.own[i]>=D.M){let a=0,n=0;for(let k=0;k<6;k++){const j=P.nb(i,k);if(j>=0&&D.own[j]<D.M){a+=f[j];n++}}if(n)f[i]=a/n}
     gl.bindTexture(gl.TEXTURE_2D,this.tx.fog);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,512,512,0,gl.RED,gl.UNSIGNED_BYTE,f);this.fogTo=1;this.fogOpen=open}
   /* lines drawn on top: {pts:[[x,z]..], c:[r,g,b], w: pixels, kind: 8 route | 9 dashed, round, end: length shown} */
-  setPaths(L){const gl=this.gl;for(const p of this.paths)if(p.g)gl.deleteVertexArray(p.g.v);this.paths=L||[]}
+  setPaths(L){const gl=this.gl;for(const p of this.paths)if(p.g){this.unline(p.g);p.g=null}this.paths=L||[]}
   sync(){this.gl.finish()}
   isIn(x,z){const c=P.cellAt(x,z);return c>=0&&this.D.own[c]<this.D.M}
   /* the sharpness of the picture, lower while a slow device moves the map */

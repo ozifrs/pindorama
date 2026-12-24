@@ -34,17 +34,23 @@ const image=blob=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectUR
 /* some files are one packed text */
 const text=u=>new TextDecoder().decode(u),open=async J=>J.z?JSON.parse(text(await unpack(J.z[1],J.z[0]))):J,un=a=>unpack(a[1],a[0]);
 /* fetch everything the first view needs; progress(kbDone,kbTotal) */
+/* what arrived stays here, so that a second try asks only for the rest */
+const raw={},got={};
 P.load=async function(progress){
-  const total=Object.values(FILES).reduce((a,f)=>a+f[1],0),got={},raw={};
-  const tell=()=>progress(Math.min(total,Object.values(got).reduce((a,b)=>a+b,0)),total);
-  await Promise.all(Object.entries(FILES).map(async([k,[url,kb]])=>{
-    let r;for(let t=0;;t++){try{r=await fetch(url);if(!r.ok)throw Error(r.status);break}catch(e){if(t>1)throw Error('Could not load '+url+' ('+e.message+').');await new Promise(z=>setTimeout(z,500*(t+1)))}}
-    const parts=[];let n=0;
-    if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got[k]=Math.min(kb,n/1024);tell()}}
-    else parts.push(await r.arrayBuffer());
-    got[k]=kb;tell();const b=new Blob(parts,{type:/webp$/.test(url)?'image/webp':/png$/.test(url)?'image/png':'application/json'});
-    raw[k]=/\.json$/.test(url)?await open(JSON.parse(await b.text())):await image(b);
-  }));
+  const total=Object.values(FILES).reduce((a,f)=>a+f[1],0),ctl=new Set();let alive=Date.now();
+  const tell=()=>{alive=Date.now();progress(Math.min(total,Object.values(got).reduce((a,b)=>a+b,0)),total)};
+  /* half a minute without a single byte: the connection died without a word, so ask again */
+  const dog=setInterval(()=>{if(Date.now()-alive>30000){alive=Date.now();for(const c of ctl)c.abort()}},2000);
+  try{await Promise.all(Object.entries(FILES).map(async([k,[url,kb]])=>{
+    for(let t=0;!raw[k];t++){const c=new AbortController();ctl.add(c);
+      try{const r=await fetch(url,{signal:c.signal,cache:t?'reload':'default'});if(!r.ok)throw Error(r.status);const parts=[];let n=0;
+        if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got[k]=Math.min(kb,n/1024);tell()}}
+        else parts.push(await r.arrayBuffer());
+        const b=new Blob(parts,{type:/webp$/.test(url)?'image/webp':/png$/.test(url)?'image/png':'application/json'});
+        raw[k]=/\.json$/.test(url)?await open(JSON.parse(await b.text())):await image(b);got[k]=kb;tell()}
+      catch(e){got[k]=0;if(t>2)throw Object.assign(Error('Could not load '+url+' ('+e.message+').'),{net:1});await new Promise(z=>setTimeout(z,700*(t+1)))}
+      finally{ctl.delete(c)}}
+  }))}finally{clearInterval(dog)}
   return build(raw);
 };
 

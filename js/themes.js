@@ -1,6 +1,7 @@
 /* Pindorama: languages, themes, measures and scores. */
 (function(){
 'use strict';
+if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const P=window.P=window.P||{};
 /* ---------- language: T('English','Português') gives the one in use */
 P.lang='en';const T=P.T=(en,pt)=>P.lang==='pt'?pt:en;
@@ -20,7 +21,7 @@ const R=P.RAMP={economia:['#FFF3CF','#FADF93','#F0C04F','#DB9A22','#B47312','#84
 
 /* ---------- themes: id, icon, colour, measures */
 P.THEMES=[
- {id:'economia',ic:'coins',c:'#B9770E',n:['Economy','Economia'],m:['gpc','rpc','sal','inc','job','emp','une','low','gini','gdp','shp','bld','rev','sector']},
+ {id:'economia',ic:'coins',c:'#A0640A',n:['Economy','Economia'],m:['gpc','rpc','sal','inc','job','emp','une','low','gini','gdp','shp','bld','rev','sector']},
  {id:'campo',ic:'tractor',c:'#5F8420',n:['Farming','Campo'],m:['fkm','ch','frm','akm','apc','ash','agw','crop','pas']},
  {id:'industria',ic:'gears',c:'#BC5322',n:['Industry','Indústria'],m:['ipc','ish','inw','roy','dam']},
  {id:'escola',ic:'flask',c:'#17767F',n:['Learning','Saber'],m:['ideb','lit','sch','sco','deg','enr','pgs','rnd']},

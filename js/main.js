@@ -1,6 +1,7 @@
 /* Pindorama: start-up, camera, touch, mouse and keyboard, links and memory. */
 (function(){
 'use strict';
+if(window.late)return;/* a part of the program is still missing: the page asks for it and then starts this file again */
 /* once a person has touched the page, the map no longer flies off by itself */
 let used=0;for(const t of['pointerdown','wheel','keydown','click'])addEventListener(t,()=>{used=1},{capture:true,passive:true});
 const P=window.P,UI=P.UI,T=P.T,$=s=>document.querySelector(s),clamp=P.clamp,calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -9,6 +10,7 @@ let map,lab,D,raf=0,busy=false,fly=null,vel=null,ready=false,glide=0,full=2,soft
 const ask=()=>{if(!raf&&ready)raf=requestAnimationFrame(frame)};A.touch=ask;
 
 /* ------------------------------------------------ one frame, drawn only when something changed */
+let last0=0;
 function frame(t){
   raf=0;if(!ready||document.hidden)return;let mv=down.size>0;
   if(fly){const k=clamp((t-fly.t)/fly.ms,0,1),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;fly.go(e);mv=true;if(k>=1){const f=fly.done;fly=null;f()}}
@@ -17,8 +19,9 @@ function frame(t){
   const run=map.paths.some(p=>p.anim)&&t<glide;if(run)map.t=t/1000*.55;
   /* a slow graphics chip draws fewer points while the map moves, and all of them when it rests */
   if(mv){if(was&&t-was<400){pace=.88*pace+.12*(t-was);if(++paces>14&&pace>30&&soft>.5){soft*=.78;paces=0;pace=18}}was=t}else was=0;const want=full*(mv?soft:1);if(Math.abs(map.dpr-want)>.02&&(mv||!busy||soft===1))map.scale(want);
-  const job=lab.work(mv?2.5:7);const a=map.render(t,mv||run),b=lab.draw(t,mv);busy=a||b;miniDraw();if(busy||job||fly||vel||A.anim||run)ask()}
-function size(){const w=innerWidth,h=innerHeight;full=Math.min(devicePixelRatio||1,2);map.resize(w,h,full);if(lab.w!==w||lab.h!==h||lab.d0!==devicePixelRatio){lab.d0=devicePixelRatio;lab.resize(w,h,devicePixelRatio||1)}if(UI.now&&!UI.wide())UI.setStop(UI.stop,true);else UI.insets();$('#sheet').classList.remove('drag');ask()}
+  /* names are laid out in small slices of time; on a slow device, longer ones while the map rests */
+  const gap=t-last0;last0=t;const job=lab.work(mv?2.5:clamp(gap>400?16:gap,20,80)*.35);const a=map.render(t,mv||run),b=lab.draw(t,mv);busy=a||b;miniDraw();if(busy||job||fly||vel||A.anim||run)ask()}
+function size(){const w=innerWidth,h=innerHeight;full=Math.min(devicePixelRatio||1,2);map.resize(w,h,full);if(lab.w!==w||lab.h!==h||lab.d0!==devicePixelRatio){lab.d0=devicePixelRatio;lab.resize(w,h,devicePixelRatio||1)}if(UI.now&&!UI.wide())UI.setStop(UI.stop,true);else UI.insets();UI.popAt();$('#sheet').classList.remove('drag');ask()}
 
 /* ------------------------------------------------ camera */
 /* the camera that puts world point (x,z) in the middle of the free part of the screen */
@@ -63,7 +66,7 @@ A.fitList=()=>{const L=(A.list||[]).map(s=>[s.x,s.z]);if(L.length)A.fitPts(L,6)}
 A.select=o=>{map.sel=o.m??-1;map.hex=o.c??-1;lab.sel=o.g||null;map.selS=o.s??-1;map.dim=P.game.on&&P.game.on.kind==='est'?1.9:1;ask()};
 /* files that come later: each is asked for when a page or a map needs it, and what is open is drawn again when it arrives */
 const jobs={},USE={city:['more','deep','titles','small'],hex:['more','deep','titles','hexa'],vil:['more','deep','titles','hexa'],res:['more','deep','titles'],state:['more'],nation:['more'],all:['more'],menu:['more'],mark:[],site:[],pick:['more'],pair:['more']};
-A.need=k=>{if(A.got[k]||jobs[k])return;jobs[k]=1;P[k]().then(()=>{A.got[k]=1;const t=A.tab,r=P.RES&&A.res?P.RES[A.res]:null,q=t==='maps'?P.M[A.meas]:null,n=UI.now;
+A.need=k=>{if(A.got[k]||jobs[k])return;jobs[k]=1;P[k]().then(()=>{A.got[k]=1;const t=A.tab,r=P.RES&&A.res&&Object.hasOwn(P.RES,A.res)?P.RES[A.res]:null,q=t==='maps'?P.M[A.meas]:null,n=UI.now;
     if(k==='more'){if(A.res&&!r)A.res=null;if(A.pq){if(A.pq[0]!==A.pq[1]&&P.pair.of(A.pq[0])&&P.pair.of(A.pq[1])){A.pa=A.pq[0];A.pb=A.pq[1]}A.pq=null}if(!P.game.on){UI.tray();UI.paint(true)}}
     else if(k==='deep'&&(q&&q.deep||t==='riq'&&r&&r.kind==='min')){UI.tray();UI.paint(true)}else if(k==='hexa'&&q&&q.id==='frm')UI.paint(true);else if(k==='small'&&!P.game.on)lab.plan({});
     if(n&&(USE[n[0]]||[]).includes(k))UI.open(n[0],n[1],{keep:1});if(n&&n[0]==='search'){const i=$('#q');if(i&&i.value)i.oninput()}ask()}).catch(e=>{jobs[k]=0;console.warn(k,e)})};
@@ -80,9 +83,10 @@ const zoomTo=(x,y,f,ms)=>{const c={...map.cam};zoomAt(x,y,f);const to={...map.ca
 function input(){
   const v=$('#ov');let start=null,last=null,pinch=null,trail=[],wait=0;const pos=e=>[e.clientX,e.clientY],far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const halt=()=>{if(fly)map.clampCam();if(fly&&!A.anim){const f=fly;fly=null;if(P.drop.path)f.done()}vel=null;if(A.anim){A.anim=null;if(P.drop.path){P.drop.path.end=1e9;P.drop.s=P.drop.w.len}}};
-  v.addEventListener('pointerdown',e=>{if(e.button>0)return;const shut=!$('#pop').hidden;if(shut)UI.pop();try{v.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);down.set(e.pointerId,p);halt();trail=[];
+  v.addEventListener('pointerdown',e=>{if(e.button>0)return;const shut=!$('#pop').hidden;if(shut)UI.pop();try{v.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);if(e.isPrimary)down.clear();down.set(e.pointerId,p);halt();trail=[];
     if(down.size===1){const two=last&&e.timeStamp-last.t<320&&far(p,last.p)<34;if(two)clearTimeout(wait);start={p,t:e.timeStamp,moved:false,two,px:map.cam.px,shut};v.classList.add('drag')}else{clearTimeout(wait);if(start)start.moved=true;pinch=null}});
   v.addEventListener('pointermove',e=>{const old=down.get(e.pointerId),p=pos(e);if(!old){if(e.pointerType==='mouse'&&ready){const o=lab.pick(p[0],p[1]);v.classList.toggle('hot',!!o);hint(p,o)}return}
+    if(e.pointerType==='mouse'&&!e.buttons){up(e);return}
     if(down.size===1&&start){if(!start.moved&&far(p,start.p)<8)return;const first=!start.moved;start.moved=true;A.auto=0;$('#toast').hidden=true;
       /* a quick flick on a slow phone may bring one move only: where it began counts too */
       if(first&&e.timeStamp-start.t<140)trail.push([start.t,0,0]);
@@ -150,7 +154,7 @@ function follow(h){h=(h||'').slice(1);if(!h||'#'+h===own)return false;own='#'+h;
   if(a==='relation'){if(!P.RES){A.need('more');P.more().then(()=>P.pair.follow(b)).catch(()=>{});return true}return P.pair.follow(b)}
   if(a==='map'&&Object.hasOwn(P.M,b)&&P.M[b].th){UI.setTheme(P.M[b].th,b);A.home(0);return true}if(a==='my'){const s=P.mine.read(b);if(s.size){if(P.mine.code(A.been0)!==b){A.guest=1;A.been=s}UI.setTab('mine',{keep:1});A.home(0);return true}}if(h==='sources'){UI.open('about');return true}if(h==='brazil'){UI.open('nation');return true}return false}
 /* what is remembered on this device; it also survives a new version of the page */
-const KEY='pindorama-2',clean=c=>c&&isFinite(c.px)&&isFinite(c.x)&&isFinite(c.z)?{x:+c.x.toFixed(2),z:+c.z.toFixed(2),px:+c.px.toFixed(3)}:null;
+const KEY='pindorama-2',fin=Number.isFinite,clean=c=>c&&fin(c.px)&&c.px>0&&fin(c.x)&&fin(c.z)?{x:+c.x.toFixed(2),z:+c.z.toFixed(2),px:+c.px.toFixed(3)}:null;
 const state=()=>ready?{lang:P.lang,tab:P.game.on?'explore':A.tab,grp:A.grp,kind:A.kind,theme:A.theme,meas:A.meas,mode:A.mode,area:A.area,names:A.names,roads:A.roads,pins:A.pins,hide:[...A.hide],rc:A.rc,res:A.res,per:A.per,stu:A.stu,pa:A.pa,pb:A.pb,pv:A.pv,been:P.mine.code(A.been0),at:A.beenAt,best:P.game.best,cam:clean(map.cam),now:UI.now&&!['search','drop','share','list'].includes(UI.now[0])&&typeof UI.now[1]!=='object'?UI.now:null}:undefined;
 let sv=0;A.save=()=>{clearTimeout(sv);sv=setTimeout(()=>{try{const s=state();if(s)localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}},300)};const recall=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
 
@@ -162,8 +166,8 @@ async function start(hot){
     const n1=v=>P.num(v/1024,1);D=await P.load((a,b)=>{$('#bar i').style.width=100*a/b+'%';say(T(`Loading the map: ${n1(a)} of ${n1(b)} MB`,`Carregando o mapa: ${n1(a)} de ${n1(b)} MB`))});say(T('Placing 85,112 hexagons','Montando 85.112 hexágonos'));await new Promise(r=>setTimeout(r,30));
     P.defineMeasures();if(document.fonts&&document.fonts.load)await Promise.race([Promise.all(['700 14px "Alegreya Sans"','800 14px "Alegreya Sans"','italic 500 14px "Alegreya Sans"','800 14px "Alegreya Sans SC"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
     try{map=A.map=new P.Map3D($('#gl'),D)}catch(e){console.error(e);throw Error(/webgl2/.test(e.message)?T('This browser cannot draw the map, because WebGL 2 is off or missing. Try a current version of Chrome, Safari, Edge or Firefox.','Este navegador não consegue desenhar o mapa, porque o WebGL 2 está desligado ou não existe. Use uma versão atual do Chrome, Safari, Edge ou Firefox.'):T('The map could not be drawn on this device.','Não foi possível desenhar o mapa neste aparelho.'))}
-    lab=A.labels=new P.Labels($('#ov'),map,D);lab.over=P.game.over;map.onrestore=ask;if(mem.names!=null)A.names=mem.names;if(mem.roads!=null)A.roads=mem.roads;if(mem.pins!=null)A.pins=mem.pins;if(Array.isArray(mem.hide))A.hide=new Set(mem.hide.filter(k=>Object.hasOwn(P.KIND,k)));if(P.RCAT.some(c=>c.id===mem.rc))A.rc=mem.rc;if(typeof mem.res==='string'&&/^\w+$/.test(mem.res))A.res=mem.res;if(mem.area==='state')A.area='state';if(mem.per==='km')A.per='km';if(mem.stu)A.stu=1;if(typeof mem.pa==='string'&&typeof mem.pb==='string'){A.pq=[mem.pa,mem.pb]}if(mem.pv==='v')A.pv='v';if(mem.mode)A.mode=mem.mode;if(typeof mem.been==='string'){A.been0=P.mine.read(mem.been);A.been=A.been0;A.beenAt=mem.at||0}if(mem.best&&typeof mem.best==='object')P.game.best=mem.best;
-    if(typeof mem.meas==='string'&&Object.hasOwn(P.M,mem.meas)){A.theme=P.M[mem.meas].th;A.meas=mem.meas}if(P.GROUPS.some(q=>q.id===mem.grp)){A.grp=mem.grp;A.kind=P.KIND[mem.kind]?mem.kind:null}
+    lab=A.labels=new P.Labels($('#ov'),map,D);lab.over=P.game.over;map.onrestore=ask;try{if(mem.names!=null)A.names=mem.names;if(mem.roads!=null)A.roads=mem.roads;if(mem.pins!=null)A.pins=mem.pins;if(Array.isArray(mem.hide))A.hide=new Set(mem.hide.filter(k=>Object.hasOwn(P.KIND,k)));if(P.RCAT.some(c=>c.id===mem.rc))A.rc=mem.rc;if(typeof mem.res==='string'&&/^\w+$/.test(mem.res))A.res=mem.res;if(mem.area==='state')A.area='state';if(mem.per==='km')A.per='km';if(mem.stu)A.stu=1;if(typeof mem.pa==='string'&&typeof mem.pb==='string'){A.pq=[mem.pa,mem.pb]}if(mem.pv==='v')A.pv='v';if(mem.mode)A.mode=mem.mode;if(typeof mem.been==='string'){A.been0=P.mine.read(mem.been);A.been=A.been0;A.beenAt=mem.at||0}if(mem.best&&typeof mem.best==='object')P.game.best=mem.best;
+    if(typeof mem.meas==='string'&&Object.hasOwn(P.M,mem.meas)){A.theme=P.M[mem.meas].th;A.meas=mem.meas}if(P.GROUPS.some(q=>q.id===mem.grp)){A.grp=mem.grp;A.kind=P.KIND[mem.kind]?mem.kind:null}}catch(e){console.error(e)}
     UI.wire();size();ready=true;const hash=(location.hash||'').length>1;/* version 2 remembered a theme instead of a tab */
     try{UI.setTab(['explore','riq','maps','pair','routes','play','mine'].includes(mem.tab)?mem.tab:!mem.tab&&mem.theme&&mem.theme!=='explore'&&Object.hasOwn(P.M,mem.meas||'')?'maps':'explore',{keep:1})}catch(e){console.error(e);A.res=null;A.grp=A.kind=null;UI.setTab('explore',{keep:1})}if(hot&&hot.year!=null&&hot.year<8&&A.tab==='maps'&&A.meas==='time')A.setYear(hot.year);
     map.cam=aim(innerWidth<700?431:405,386,homePx());map.clampCam();input();const back=clean(mem.cam);if(back&&!hash){map.cam={...back};map.clampCam()}
@@ -176,7 +180,7 @@ async function start(hot){
     setTimeout(()=>A.need('more'),250);setTimeout(()=>A.need('deep'),2600);setTimeout(()=>A.need('small'),4200);
     /* the record of visited towns kept with the account is read only when there is something to show it on */
     setTimeout(()=>{if(A.tab==='mine'||A.been0.size)P.mine.pull()},2500);
-  }catch(e){console.error(e);say(e.message||T('The map could not be loaded.','Não foi possível carregar o mapa.'))}}
+  }catch(e){console.error(e);say(e.net?T('The map did not arrive. Check the connection.','O mapa não chegou. Confira a conexão.'):e.message||T('The map could not be loaded.','Não foi possível carregar o mapa.'));const l=$('#load div');if(!l)return;let b=l.querySelector('button');if(!b){b=document.createElement('button');b.type='button';l.append(b)}b.textContent=T('Try again','Tentar de novo');b.onclick=()=>{if(!e.net){location.reload();return}b.remove();start(hot)}}}
 window.claude?.hot?.snapshot?.(state);const h=window.claude?.hot;let begun=false;const go=d=>{if(!begun){begun=true;start(d)}};if(h&&h.ready){h.ready(go);setTimeout(()=>go(h.data),6000)}else go(h?.data);
 P.debug={get map(){return map},get lab(){return lab},get still(){return ready&&!fly&&!vel&&!busy&&!lab.job&&!raf&&!A.anim},aim,flyTo,hit,ground,follow,state};
 })();
